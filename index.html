@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rosas 🌹</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#000;overflow:hidden;
+ display:grid;place-items:center;
+ height:100dvh;
+}
+canvas{width:100vw;height:100dvh}
+button{
+ position:fixed;bottom:25px;
+ background:#27090e;color:#f5c4c4;
+ border:1px solid #8c303d;
+ padding:12px 18px;border-radius:25px;
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button onclick="start()">VOLVER A FORMAR 🌹</button>
+<script>
+const canvas=document.getElementById("c");
+const ctx=canvas.getContext("2d");
+const img=new Image();
+let flowers=[],W,H,D;
+
+function rose(x,y,s,alpha=1){
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.globalAlpha=alpha;
+ const colors=[
+  "#480711","#79101c","#a51c2b",
+  "#c63743","#e36a69","#f09b8d"
+ ];
+ // Hojas pequeñas
+ ctx.fillStyle="#25452a";
+ ctx.beginPath();
+ ctx.ellipse(-s*.45,s*.25,s*.35,s*.13,-.5,0,Math.PI*2);
+ ctx.fill();
+ ctx.beginPath();
+ ctx.ellipse(s*.4,-s*.25,s*.3,s*.12,.5,0,Math.PI*2);
+ ctx.fill();
+
+ // Pétalos exteriores e interiores
+ for(let layer=0;layer<4;layer++){
+  let count=layer===0?7:layer===1?6:layer===2?5:4;
+  let radius=s*(.42-layer*.09);
+  for(let i=0;i<count;i++){
+   let a=i*Math.PI*2/count+layer*.45;
+   let px=Math.cos(a)*radius*.48;
+   let py=Math.sin(a)*radius*.48;
+   let r=s*(.36-layer*.055);
+   let g=ctx.createRadialGradient(
+    px-r*.3,py-r*.4,1,px,py,r*1.3
+   );
+   g.addColorStop(0,colors[4+layer%2]);
+   g.addColorStop(.5,colors[2+layer%3]);
+   g.addColorStop(1,colors[layer]);
+   ctx.fillStyle=g;
+   ctx.beginPath();
+   ctx.ellipse(px,py,r*.8,r*1.12,a,r*0,Math.PI*2);
+   ctx.fill();
+   ctx.strokeStyle="rgba(255,150,140,.18)";
+   ctx.lineWidth=.6;
+   ctx.stroke();
+  }
+ }
+ // Centro enrollado
+ ctx.fillStyle="#5d0914";
+ ctx.beginPath();
+ ctx.arc(0,0,s*.19,0,Math.PI*2);
+ ctx.fill();
+ ctx.strokeStyle="#df7770";
+ ctx.lineWidth=s*.055;
+ ctx.beginPath();
+ ctx.arc(0,0,s*.12,.2,Math.PI*1.7);
+ ctx.stroke();
+ ctx.restore();
+}
+
+function setup(){
+ W=innerWidth;H=innerHeight;
+ D=Math.min(devicePixelRatio||1,2);
+ canvas.width=W*D;canvas.height=H*D;
+ ctx.setTransform(D,0,0,D,0,0);
+ const scale=Math.min(W*.88/img.width,H*.78/img.height);
+ const w=img.width*scale,h=img.height*scale;
+ const ox=(W-w)/2,oy=(H-h)/2;
+ const off=document.createElement("canvas");
+ off.width=Math.round(w);off.height=Math.round(h);
+ const o=off.getContext("2d");
+ o.drawImage(img,0,0,off.width,off.height);
+ const data=o.getImageData(0,0,off.width,off.height).data;
+ flowers=[];
+ const step=5;
+ for(let y=0;y<off.height;y+=step){
+  for(let x=0;x<off.width;x+=step){
+   let i=(y*off.width+x)*4;
+   let b=(data[i]+data[i+1]+data[i+2])/3;
+   if(b>35){
+    flowers.push({
+     x:ox+x,y:oy+y,
+     sx:Math.random()*W,
+     sy:Math.random()*H,
+     delay:Math.random()*2,
+     size:Math.random()*1.5+2.2
+    });
+   }
+  }
+ }
+ start();
+}
+
+let beginning=0;
+function start(){
+ beginning=performance.now();
+ requestAnimationFrame(draw);
+}
+function draw(now){
+ let t=Math.min(1,(now-beginning)/5500);
+ ctx.clearRect(0,0,W,H);
+ for(const f of flowers){
+  let p=Math.max(0,Math.min(1,(t*6-f.delay)/4));
+  p=1-Math.pow(1-p,3);
+  let x=f.sx+(f.x-f.sx)*p;
+  let y=f.sy+(f.y-f.sy)*p;
+  let size=f.size*(.5+.5*p);
+  rose(x,y,size,p);
+ }
+ if(t<1)requestAnimationFrame(draw);
+}
+img.onload=setup;
+img.src="referencia.jpg";
+window.onresize=()=>{if(img.complete)setup()};
+</script>
+</body>
+</html>
